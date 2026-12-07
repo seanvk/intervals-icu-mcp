@@ -51,19 +51,36 @@ Parses to: warmup + a `reps:5` block of [3 min hard, 2 min easy] + cooldown.
 
 ## Creating and scheduling via the MCP tools
 
+Before choosing targets, call `get_sport_settings` and use the settings for
+the workout's sport. For runs, select the entry whose sport types include
+`Run`; do not reuse cycling FTP or zone boundaries. For Sean's hilly runs,
+prefer running power when Run power zones are configured. If the needed zones
+or threshold are missing, confirm whether to use pace or HR instead. Match the
+intended 80/20 intensity to the configured zone names or ranges; do not assume
+that a zone number means the same thing in both systems.
+
 1. Find a target folder/plan: `get_workout_library` (folders), `get_workouts_in_folder`.
 2. Create it: `create_workout(folder_id, name, workout_type, description=<step text>, ...)`.
-   The `description` carries the step syntax above; the API returns the parsed `workout_doc`.
-3. Inspect/verify: `get_workout(workout_id)` returns the structured steps.
+   The `description` carries the step syntax above.
+3. Inspect/verify: use `get_workout(workout_id)` to read back the parsed
+   `workout_doc` when present.
 4. Edit: `update_workout(workout_id, ...)` (only provided fields change).
 5. Remove: `delete_workout(workout_id)`.
 
 To put a session on the calendar as a planned workout, use `create_event` with
 `category="WORKOUT"`, the activity `event_type`, and the same step syntax in the
-description so it syncs to the athlete's device.
+description. A calendar event and a library workout are separate records; only
+create both if both are needed.
 
 ## Verify after creating
 
-Always check the returned `workout_doc`: confirm repeat blocks show `reps: N` with
-nested steps, and that HR steps show `units: "%lthr"` (not power) when you intended HR.
-If reps didn't expand, you're missing a blank line around the `Nx` block.
+- **Library workout:** Check `workout_doc` for the expected `reps: N`, nested
+  steps, and target units. For `% LTHR` steps, expect `units: "%lthr"`, not
+  power. If repeats did not expand, first check the blank lines around the
+  repeat block and the `Nx` header. If `workout_doc` is missing, report that
+  parsing could not be verified.
+- **Calendar workout:** Read back the event with `get_event(event_id)` and
+  confirm its date, category, sport, and description. Neither `create_event`
+  nor `get_event` exposes `workout_doc` in this MCP. To verify parsed steps,
+  inspect the workout in the Intervals.icu calendar. Check the destination app
+  or device separately before claiming it synced.
